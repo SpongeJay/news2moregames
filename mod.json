@@ -8,7 +8,7 @@
   },
   "id": "spongejay.news2moregames",
   "name": "News 2 More Games",
-  "version": "v1.0.0",
+  "version": "v1.0.0-dev.1",
   "developer": "SpongeJay",
   "description": "Brings back the More Games button and moves the News button to the top right."
 }
