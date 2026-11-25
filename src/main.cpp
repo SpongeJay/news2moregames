@@ -4,15 +4,48 @@
 
 using namespace geode::prelude;
 
+// Recursively find a node whose ID contains one of the given words
+static CCNode* findNodeByIDPart(CCNode* root, std::vector<std::string> const& parts) {
+    for (auto child : root->getChildrenExt()) {
+        auto id = child->getID();
+        for (auto const& p : parts) {
+            if (!id.empty() && id.find(p) != std::string::npos) return child;
+        }
+        if (auto found = findNodeByIDPart(child, parts)) return found;
+    }
+    return nullptr;
+}
+
+// Log every node ID so we can see what 2.209 actually uses
+static void logTree(CCNode* node, int depth) {
+    for (auto child : node->getChildrenExt()) {
+        log::info("[MoreGames] {}{}", std::string(depth * 2, ' '), child->getID());
+        if (depth < 2) logTree(child, depth + 1);
+    }
+}
+
 class $modify(MoreGamesMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
 
-        auto bottomMenu = this->getChildByID("bottom-menu");
-        if (!bottomMenu) return true;
+        logTree(this, 0);
 
-        auto newsBtn = bottomMenu->getChildByID("more-games-button");
-        if (!newsBtn) return true;
+        // Find the News button: try exact IDs first, then anything with "news" or "more-games"
+        CCNode* newsBtn = nullptr;
+        for (auto id : {"news-button", "more-games-button"}) {
+            newsBtn = findNodeByIDPart(this, {id});
+            if (newsBtn) break;
+        }
+        if (!newsBtn) newsBtn = findNodeByIDPart(this, {"news", "more-games", "moregames"});
+
+        if (!newsBtn) {
+            log::warn("[MoreGames] Could not find the News button. See the ID list above.");
+            return true;
+        }
+        log::info("[MoreGames] Found news button with ID '{}'", newsBtn->getID());
+
+        auto oldParent = newsBtn->getParent();
+        if (!oldParent) return true;
 
         auto winSize = CCDirector::get()->getWinSize();
 
@@ -30,12 +63,12 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
         newsBtn->release();
         this->addChild(topRightMenu);
 
-        // 2. Add a More Games button back in the bottom menu
+        // 2. Put a More Games button where the News button was
         CCNode* spr = nullptr;
         if (CCSpriteFrameCache::get()->spriteFrameByName("GJ_moreGamesBtn_001.png")) {
             spr = CCSprite::createWithSpriteFrameName("GJ_moreGamesBtn_001.png");
         } else {
-            // Fallback if the classic sprite is missing in this GD version
+            log::warn("[MoreGames] Classic More Games sprite missing, using text button.");
             spr = ButtonSprite::create("More Games");
         }
 
@@ -44,10 +77,10 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
                 spr, this, menu_selector(MoreGamesMenuLayer::onRobtopGames)
             );
             moreBtn->setID("robtop-games-button"_spr);
-            bottomMenu->addChild(moreBtn);
+            oldParent->addChild(moreBtn);
         }
 
-        bottomMenu->updateLayout();
+        oldParent->updateLayout();
         return true;
     }
 
