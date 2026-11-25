@@ -84,7 +84,40 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
         return true;
     }
 
-    void onRobtopGames(CCObject*) {
-        web::openLinkInBrowser("https://www.robtopgames.com/");
+    void onRobtopGames(CCObject* sender) {
+#if defined(GEODE_IS_MACOS) || defined(GEODE_IS_ANDROID)
+        // These platforms still have the original More Games screen in the game
+        MenuLayer::onMoreGames(sender);
+#else
+        // GD 2.209+ removed the More Games screen from the Windows build, so rebuild
+        // it with the same drop-down layer the old version used. It opens the same
+        // way the old code did: add to the running scene, then showLayer(false).
+        auto winSize = CCDirector::get()->getWinSize();
+
+        auto layer = GJDropDownLayer::create("More Games");
+        if (!layer) return;
+
+        auto header = CCLabelBMFont::create("More games by RobTop Games", "goldFont.fnt");
+        header->setScale(0.8f);
+        header->setPosition({winSize.width / 2.f, winSize.height / 2.f + 60.f});
+        layer->m_mainLayer->addChild(header);
+
+        float y = winSize.height / 2.f + 20.f;
+        for (auto name : {
+            "Geometry Dash Lite",
+            "Geometry Dash Meltdown",
+            "Geometry Dash World",
+            "Geometry Dash SubZero"
+        }) {
+            auto label = CCLabelBMFont::create(name, "bigFont.fnt");
+            label->setScale(0.6f);
+            label->setPosition({winSize.width / 2.f, y});
+            layer->m_mainLayer->addChild(label);
+            y -= 32.f;
+        }
+
+        CCDirector::get()->getRunningScene()->addChild(layer, 1000);
+        layer->showLayer(false);
+#endif
     }
 };
