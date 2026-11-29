@@ -6,6 +6,7 @@
     "mac": "2.2091",
     "ios": "2.2091"
   },
+  "tags": ["enhancement", "interface"],
   "id": "spongejay.news2moregames",
   "name": "News 2 More Games",
   "version": "v1.0.0-dev.1",
