@@ -6,6 +6,7 @@
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelTools.hpp>
+#include <Geode/modify/LocalLevelManager.hpp>
 #include "hooks/MoreGamesLayer.hpp"
 #include "hooks/MoreGamesLayer.cpp"
 #include "Meltdown/MeltdownSelectLayer.h"
@@ -226,7 +227,32 @@ static CCNode* findNodeByIDPart(CCNode* root, std::vector<std::string> const& pa
 	return nullptr;
 }
 
+// If the game can't find a main level file (2001.txt etc.) through its search paths,
+// load it straight from this mod's resources folder.
+class $modify(MoreGamesLocalLevelManager, LocalLevelManager) {
+	std::string getMainLevelString(int id) {
+		auto str = LocalLevelManager::getMainLevelString(id);
+		if (!str.empty() || id < 1000) return str;
+
+		auto dir = Mod::get()->getResourcesDir();
+		for (auto name : { fmt::format("{}.txt", id), fmt::format("levels/{}.txt", id) }) {
+			auto res = geode::utils::file::readString(dir / name);
+			if (res.isOk()) {
+				geode::log::info("[MoreGames] Loaded level {} from the mod resources ({})", id, name);
+				return res.unwrap();
+			}
+		}
+		geode::log::warn("[MoreGames] No level string found for level {}", id);
+		return str;
+	}
+};
+
 class $modify(MoreGamesMenuLayer, MenuLayer) {
+	struct Fields {
+		// The News button lives inside the More Games screen, so keep it alive here
+		Ref<CCNode> m_newsBtn;
+	};
+
 	bool init() {
 		if (!MenuLayer::init()) return false;
 
@@ -243,21 +269,9 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
 		auto oldParent = newsBtn->getParent();
 		if (!oldParent) return true;
 
-		auto winSize = CCDirector::get()->getWinSize();
-
-		// 1. Move the News button to the top right
-		auto topRightMenu = CCMenu::create();
-		topRightMenu->setID("top-right-menu"_spr);
-		topRightMenu->setContentSize({ 60.f, 60.f });
-		topRightMenu->setPosition({ winSize.width - 35.f, winSize.height - 35.f });
-
-		newsBtn->retain();
+		// 1. Take the News button off the main menu (it goes into the More Games screen)
+		m_fields->m_newsBtn = newsBtn;
 		newsBtn->removeFromParent();
-		newsBtn->setPosition({ 0.f, 0.f });
-		newsBtn->setScale(0.8f);
-		topRightMenu->addChild(newsBtn);
-		newsBtn->release();
-		this->addChild(topRightMenu);
 
 		// 2. Put a More Games button where the News button was
 		CCNode* spr = nullptr;
@@ -283,6 +297,17 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
 	void onRobtopGames(CCObject*) {
 		auto* layer = more::MoreGamesLayer::create();
 		if (!layer) return;
+
+		// News button at the top right of the More Games screen
+		if (auto news = m_fields->m_newsBtn) {
+			news->removeFromParent(); // in case the screen was opened before
+			auto winSize = CCDirector::get()->getWinSize();
+			CCPoint target = { winSize.width - 40.f, winSize.height - 40.f };
+			news->setScale(0.8f);
+			news->setPosition(target - layer->m_buttonMenu->getPosition());
+			layer->m_buttonMenu->addChild(news);
+		}
+
 		addChild(layer, 100);
 		layer->showLayer(false);
 	}
@@ -680,6 +705,3 @@ class $modify(PlayLayer) {
 	}
 
 };
-
-
-
