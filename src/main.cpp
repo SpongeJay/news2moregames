@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
-#include <Geode/utils/web.hpp>
 
 using namespace geode::prelude;
 
@@ -25,6 +24,11 @@ static void logTree(CCNode* node, int depth) {
 }
 
 class $modify(MoreGamesMenuLayer, MenuLayer) {
+    struct Fields {
+        // Keeps the News button alive while it is off the main menu
+        Ref<CCNode> m_newsBtn;
+    };
+
     bool init() {
         if (!MenuLayer::init()) return false;
 
@@ -47,23 +51,27 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
         auto oldParent = newsBtn->getParent();
         if (!oldParent) return true;
 
-        auto winSize = CCDirector::get()->getWinSize();
-
-        // 1. Move the News button to the top right
-        auto topRightMenu = CCMenu::create();
-        topRightMenu->setID("top-right-menu"_spr);
-        topRightMenu->setContentSize({60.f, 60.f});
-        topRightMenu->setPosition({winSize.width - 35.f, winSize.height - 35.f});
-
-        newsBtn->retain();
+        // Take the News button off the main menu, but keep it alive
+        m_fields->m_newsBtn = newsBtn;
         newsBtn->removeFromParent();
-        newsBtn->setPosition({0.f, 0.f});
-        newsBtn->setScale(0.8f);
-        topRightMenu->addChild(newsBtn);
-        newsBtn->release();
-        this->addChild(topRightMenu);
 
-        // 2. Put a More Games button where the News button was
+#if defined(GEODE_IS_MACOS) || defined(GEODE_IS_ANDROID)
+        // These platforms open the game's own More Games screen, which we can't
+        // put the News button into, so keep it in the top right instead.
+        {
+            auto winSize = CCDirector::get()->getWinSize();
+            auto topRightMenu = CCMenu::create();
+            topRightMenu->setID("top-right-menu"_spr);
+            topRightMenu->setContentSize({60.f, 60.f});
+            topRightMenu->setPosition({winSize.width - 35.f, winSize.height - 35.f});
+            newsBtn->setPosition({0.f, 0.f});
+            newsBtn->setScale(0.8f);
+            topRightMenu->addChild(newsBtn);
+            this->addChild(topRightMenu);
+        }
+#endif
+
+        // Put a More Games button where the News button was
         CCNode* spr = nullptr;
         if (CCSpriteFrameCache::get()->spriteFrameByName("GJ_moreGamesBtn_001.png")) {
             spr = CCSprite::createWithSpriteFrameName("GJ_moreGamesBtn_001.png");
@@ -114,6 +122,19 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
             label->setPosition({winSize.width / 2.f, y});
             layer->m_mainLayer->addChild(label);
             y -= 32.f;
+        }
+
+        // Move the News button inside the More Games screen
+        if (auto news = m_fields->m_newsBtn) {
+            news->removeFromParent(); // in case the screen was opened before
+            news->setPosition({0.f, 0.f});
+            news->setScale(1.f);
+
+            auto newsMenu = CCMenu::create();
+            newsMenu->setID("news-menu"_spr);
+            newsMenu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 110.f});
+            newsMenu->addChild(news);
+            layer->m_mainLayer->addChild(newsMenu);
         }
 
         CCDirector::get()->getRunningScene()->addChild(layer, 1000);
