@@ -6,15 +6,10 @@
     "mac": "2.2091",
     "ios": "2.2091"
   },
-  
   "id": "spongejay.news2moregames",
   "name": "News 2 More Games",
   "version": "v1.0.0-alpha.1",
   "developer": "SpongeJay",
-  "description": "Brings back the More Games button and moves the News button to the top right."
-  },
-  "tags": [
-    "enhancement", "interface"
-  ]
+  "description": "Brings back the More Games button and moves the News button to the top right. (devoloper version)",
+  "tags": ["enhancement", "interface"]
 }
-
