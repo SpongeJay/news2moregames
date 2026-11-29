@@ -2,7 +2,7 @@
 
 
 
-bool BetterMDPopup::init(FLAlertLayerProtocol* delegate, char const* title, gd::string desc, char const* btn1, char const* btn2, float width, bool scroll, float height, float textScale)
+bool BetterMDPopup::init(FLAlertLayerProtocol* delegate, char const* title, std::string desc, char const* btn1, char const* btn2, float width, bool scroll, float height, float textScale)
 {
     if (!FLAlertLayer::init(delegate, title, desc, btn1, btn2, width, scroll, height, textScale))
         return false;
@@ -41,7 +41,7 @@ bool BetterMDPopup::init(FLAlertLayerProtocol* delegate, char const* title, gd::
     return true;
 }
 
-BetterMDPopup* BetterMDPopup::create(FLAlertLayerProtocol* delegate, char const* title, gd::string desc, char const* btn1, char const* btn2, float width, bool scroll, float height, float textScale)
+BetterMDPopup* BetterMDPopup::create(FLAlertLayerProtocol* delegate, char const* title, std::string desc, char const* btn1, char const* btn2, float width, bool scroll, float height, float textScale)
 {
     auto pRet = new BetterMDPopup();
 
@@ -55,7 +55,7 @@ BetterMDPopup* BetterMDPopup::create(FLAlertLayerProtocol* delegate, char const*
     return nullptr;
 }
 
-BetterMDPopup* BetterMDPopup::create(char const* title, gd::string desc, char const* btn1, char const* btn2)
+BetterMDPopup* BetterMDPopup::create(char const* title, std::string desc, char const* btn1, char const* btn2)
 {
     return BetterMDPopup::create(nullptr, title, desc, btn1, btn2, 300, true, 40, 1.0f);
 }
