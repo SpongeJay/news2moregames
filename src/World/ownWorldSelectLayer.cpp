@@ -2073,7 +2073,7 @@ void ownWorldSelectLayer::onPlay(CCObject* sender) {
     CCMenuItemSpriteExtra* button = (CCMenuItemSpriteExtra*)sender;
     button->setEnabled(false);
     auto GLM = GameLevelManager::sharedState();
-    auto playLayer = PlayLayer::scene(level, false, false);
+    auto playLayer = PlayLayer::scene(level, false);
     FMODAudioEngine::sharedEngine()->playEffect("playSound_01.ogg");
    /* std::cout << "level string:" << level->m_levelString.c_str() << std::endl;*/
     
