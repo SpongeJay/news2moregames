@@ -1,15 +1,26 @@
 {
   "geode": "6.0.0",
   "gd": {
-    "win": "2.2091",
-    "android": "2.2091",
-    "mac": "2.2091",
-    "ios": "2.2091"
+    "win": "2.2091"
   },
   "id": "spongejay.news2moregames",
   "name": "News 2 More Games",
-  "version": "v1.0.0-alpha.1",
-  "developer": "SpongeJay",
-  "description": "Brings back the More Games button and moves the News button to the top right. (devoloper version)",
-  "tags": ["enhancement", "interface"]
+  "version": "v1.0.0",
+  "developers": ["SpongeJay", "BitZ"],
+  "description": "Brings back the More Games button with Geometry Dash Meltdown, World and SubZero, and moves the News button to the top right. Based on MoreGames by BitZ (iArtie/FreeGames).",
+  "early-load": true,
+  "links": {
+    "source": "https://github.com/SpongeJay/news2moregames"
+  },
+  "resources": {
+    "spritesheets": {
+      "IconSheet": [
+        "resources/icon/*.png"
+      ]
+    },
+    "files": [
+      "resources/textures/*.zip",
+      "resources/levels/*.txt"
+    ]
+  }
 }
