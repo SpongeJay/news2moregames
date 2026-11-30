@@ -4,4 +4,4 @@ This mod brings back the **More Games** mod to this mod by BitZ! (https://github
 
 This mod is currently in alpha testing. Bugs to be expected.
 
-###made with claude (sorry)
+### made with claude (sorry)
