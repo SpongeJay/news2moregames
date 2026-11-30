@@ -60,11 +60,22 @@ class $modify(LoadingLayer)
 		  .m_paths = { unzipDir }
 			});
 
+		// Make sure the songs inside the zip (The7Seas.mp3, Payload.mp3, ...) can be found too
+		CCFileUtils::get()->addSearchPath(unzipDir.c_str());
+
 		auto* textureCache = CCTextureCache::sharedTextureCache();
 		auto* spriteFrameCache = CCSpriteFrameCache::sharedSpriteFrameCache();
 
 		textureCache->addImage("WorldSheet.png", false);
 		spriteFrameCache->addSpriteFramesWithFile("WorldSheet.plist");
+
+		// Diagnostics: where do the songs resolve to, and which file does the game want?
+		geode::log::info("[MoreGames] unzip dir: {}", unzipDir);
+		for (auto track : { 23, 27, 37 }) {
+			auto file = LevelTools::getAudioFileName(track);
+			auto full = CCFileUtils::get()->fullPathForFilename(file.c_str(), false);
+			geode::log::info("[MoreGames] audio track {} -> '{}' -> '{}'", track, file, full);
+		}
 		}
 
 	
