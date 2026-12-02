@@ -37,8 +37,6 @@ void updateGroundColorM(CCSpriteBatchNode* batch, const cocos2d::ccColor3B& colo
 
 }
 
-
-// Song files inside SpinOffGames.zip, by audio track number
 static char const* spinOffSong(int track) {
 	switch (track) {
 		case 23: return "The7Seas.mp3";
@@ -73,7 +71,6 @@ class $modify(LoadingLayer)
 		auto unzipPath = resDir / "SpinOffGames";
 		std::string unzipDir = unzipPath.string();
 
-		// The texture pack is split in two zips (GitHub's web upload limit is 25 MB per file)
 		for (auto name : { "SpinOffGames.zip", "SpinOffGames2.zip" }) {
 			auto zipPath = resDir / name;
 			auto result = geode::utils::file::Unzip::intoDir(zipPath, unzipPath);
@@ -89,7 +86,6 @@ class $modify(LoadingLayer)
 		  .m_paths = { unzipDir }
 			});
 
-		// So the songs (FMOD) can find the mp3s in the unpacked pack too
 		CCFileUtils::get()->addSearchPath(unzipDir.c_str());
 
 		auto* textureCache = CCTextureCache::sharedTextureCache();
@@ -120,7 +116,7 @@ class $modify(LevelTools)
 
 
 		switch (levelID) {
-		case 1001: //Meltdown
+		case 1001: 
 			level->m_levelName = getAudioTitle(23);
 			level->m_audioTrack = 23;
 			level->m_coins = 3;
@@ -141,7 +137,7 @@ class $modify(LevelTools)
 			level->m_stars = 3;
 			level->m_difficulty = GJDifficulty::Hard;
 			break;
-		case 2001: //World
+		case 2001: 
 			level->m_levelName = getAudioTitle(27);
 			level->m_audioTrack = 27;
 			level->m_coins = 0;
@@ -221,7 +217,7 @@ class $modify(LevelTools)
 			level->m_stars = 3;
 			level->m_difficulty = GJDifficulty::Normal;
 			break;
-		case 4001: //SubZero
+		case 4001: 
 			level->m_levelName = getAudioTitle(37);
 			level->m_audioTrack = 37;
 			level->m_coins = 3;
@@ -254,7 +250,6 @@ class $modify(LevelTools)
 
 	
 };
-// Finds a node whose ID contains one of the given words
 static CCNode* findNodeByIDPart(CCNode* root, std::vector<std::string> const& parts) {
 	for (auto child : root->getChildrenExt()) {
 		auto id = child->getID();
@@ -266,7 +261,6 @@ static CCNode* findNodeByIDPart(CCNode* root, std::vector<std::string> const& pa
 	return nullptr;
 }
 
-// Make our spin-off levels play the songs from the texture pack
 class $modify(MoreGamesGameLevel, GJGameLevel) {
 	std::string getAudioFileName() {
 		if (m_songID == 0) {
@@ -276,8 +270,6 @@ class $modify(MoreGamesGameLevel, GJGameLevel) {
 	}
 };
 
-// If the game can't find a main level file (2001.txt etc.) through its search paths,
-// load it from this mod's files (the resources folder or the unpacked texture pack).
 class $modify(MoreGamesLocalLevelManager, LocalLevelManager) {
 	std::string getMainLevelString(int id) {
 		auto str = LocalLevelManager::getMainLevelString(id);
@@ -301,14 +293,12 @@ class $modify(MoreGamesLocalLevelManager, LocalLevelManager) {
 
 class $modify(MoreGamesMenuLayer, MenuLayer) {
 	struct Fields {
-		// The News button lives inside the More Games screen, so keep it alive here
 		Ref<CCNode> m_newsBtn;
 	};
 
 	bool init() {
 		if (!MenuLayer::init()) return false;
 
-		// The News button: use the game's own pointer first, then fall back to node IDs
 		CCNode* newsBtn = nullptr;
 		if (m_newsButton) newsBtn = m_newsButton->getParent();
 		if (!newsBtn) newsBtn = findNodeByIDPart(this, {"news-button", "news"});
@@ -321,11 +311,9 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
 		auto oldParent = newsBtn->getParent();
 		if (!oldParent) return true;
 
-		// 1. Take the News button off the main menu (it goes into the More Games screen)
 		m_fields->m_newsBtn = newsBtn;
 		newsBtn->removeFromParent();
 
-		// 2. Put a More Games button where the News button was
 		CCNode* spr = nullptr;
 		if (CCSpriteFrameCache::get()->spriteFrameByName("GJ_moreGamesBtn_001.png")) {
 			spr = CCSprite::createWithSpriteFrameName("GJ_moreGamesBtn_001.png");
@@ -345,14 +333,12 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
 		return true;
 	}
 
-	// Opens the merged FreeGames screen (Meltdown / World / SubZero)
 	void onRobtopGames(CCObject*) {
 		auto* layer = more::MoreGamesLayer::create();
 		if (!layer) return;
 
-		// News button at the top right of the More Games screen
 		if (auto news = m_fields->m_newsBtn) {
-			news->removeFromParent(); // in case the screen was opened before
+			news->removeFromParent(); 
 			auto winSize = CCDirector::get()->getWinSize();
 			CCPoint target = { winSize.width - 40.f, winSize.height - 40.f };
 			news->setScale(0.8f);
@@ -408,7 +394,6 @@ class $modify(GJGarageLayer) {
 				World->m_background->setColor(GameManager::sharedState()->colorForIdx(6));
 			}
 			else if (pages == 3) {
-			 //page 3 is bug bc BoomScrollLayer is sucks
 			}
 
 			auto transition = CCTransitionMoveInB::create(0.31f, scene);
@@ -516,7 +501,7 @@ class $modify(PauseLayer) {
 				colorID = 6;
 			}
 			else {
-				worldScene = WorldSelectLayer::create(0); // Valor por defecto
+				worldScene = WorldSelectLayer::create(0);
 			}
 
 			scene->addChild(worldScene);
@@ -525,7 +510,6 @@ class $modify(PauseLayer) {
 
 			
 			
-			/*CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));*/
 			PauseLayer::onQuit(sender);
 			
 		}
@@ -618,7 +602,6 @@ class $modify(EndLevelLayer) {
 #ifdef GEODE_IS_WINDOWS
 
 			int colorID = 0;
-			// Crear la escena para Windows usando ownWorldSelectLayer
 
 			if (levelID > 2000 && levelID < 2006) {
 				specificWorldScene->m_scrollLayer->instantMoveToPage(0);
@@ -638,7 +621,6 @@ class $modify(EndLevelLayer) {
 
 			int colorID = 0;
 			auto worldScene = WorldSelectLayer::create(0);
-			// Crear la escena para Android directamente con el �ndice correspondiente
 			if (levelID > 2000 && levelID < 2006) {
 				worldScene = WorldSelectLayer::create(0);
 				colorID = 4;
@@ -648,7 +630,7 @@ class $modify(EndLevelLayer) {
 				colorID = 6;
 			}
 			else {
-				worldScene = WorldSelectLayer::create(0); // Valor por defecto
+				worldScene = WorldSelectLayer::create(0); 
 			}
 
 			scene->addChild(worldScene);
@@ -698,7 +680,6 @@ class $modify(EndLevelLayer) {
 };
 
 class $modify(PlayLayer) {
-	// ultimate achievements - hello from iris
 	void levelComplete() {
 		PlayLayer::levelComplete();
 		auto GSValues = GameStatsManager::sharedState()->m_playerStats;
