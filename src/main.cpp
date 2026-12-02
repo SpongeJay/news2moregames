@@ -6,6 +6,7 @@
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/LevelTools.hpp>
+#include <Geode/modify/GJGameLevel.hpp>
 #include <Geode/modify/LocalLevelManager.hpp>
 #include "hooks/MoreGamesLayer.hpp"
 #include "hooks/MoreGamesLayer.cpp"
@@ -756,3 +757,6 @@ class $modify(PlayLayer) {
 	}
 
 };
+
+
+
