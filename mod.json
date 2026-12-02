@@ -21,7 +21,7 @@
       ]
     },
     "files": [
-      "resources/textures/*.zip",
+      "resources/textures/",
       "resources/levels/*.txt"
     ]
   }
