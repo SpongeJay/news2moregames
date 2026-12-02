@@ -1,6 +1,10 @@
 # News 2 More Games
 
-This mod brings back the **More Games** mod to this mod by BitZ! (https://github.com/iArtie/FreeGames), and moves the **News** button to the top right.
+Want the more games button back?
+Well... This mod does it for YOU!
 
-NOT yet compiled or tested. Build with the GitHub Actions workflow (Build Output -> .geode).
-Credit for the spin-off screens, levels and textures goes to BitZ and contributors of the original mod.
+This mod features:
+- Bringing back the more games button
+- Updates the **More Games** mod by BitZ! (https://github.com/iArtie/FreeGames)
+
+Psst! Don't worry, The news button is still here. We just moved it to the top right in the more games button.
