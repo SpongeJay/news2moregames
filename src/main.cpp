@@ -37,6 +37,29 @@ void updateGroundColorM(CCSpriteBatchNode* batch, const cocos2d::ccColor3B& colo
 }
 
 
+// Song files inside SpinOffGames.zip, by audio track number
+static char const* spinOffSong(int track) {
+	switch (track) {
+		case 23: return "The7Seas.mp3";
+		case 24: return "VikingArena.mp3";
+		case 25: return "AirborneRobots.mp3";
+		case 27: return "Payload.mp3";
+		case 28: return "BeastMode.mp3";
+		case 29: return "Machina.mp3";
+		case 30: return "Years.mp3";
+		case 31: return "ElectroFrontlines.mp3";
+		case 32: return "SpacePirates.mp3";
+		case 33: return "Striker.mp3";
+		case 34: return "Embers.mp3";
+		case 35: return "Round1.mp3";
+		case 36: return "MonsterDanceOff.mp3";
+		case 37: return "PressStart.mp3";
+		case 38: return "knockemout.mp3";
+		case 39: return "PowerTrip.mp3";
+		default: return nullptr;
+	}
+}
+
 class $modify(LoadingLayer)
 {
 	void loadAssets()
@@ -46,13 +69,18 @@ class $modify(LoadingLayer)
 
 
 		auto resDir = geode::Mod::get()->getResourcesDir();
-		auto zipPath = resDir / "SpinOffGames.zip";
 		auto unzipPath = resDir / "SpinOffGames";
 		std::string unzipDir = unzipPath.string();
 
-		auto result = geode::utils::file::Unzip::intoDir(zipPath, unzipPath);
-		if (result.isErr()) {
-			geode::log::error("[MoreGames] Could not unzip SpinOffGames.zip: {}", result.unwrapErr());
+		// The texture pack is split in two zips (GitHub's web upload limit is 25 MB per file)
+		for (auto name : { "SpinOffGames.zip", "SpinOffGames2.zip" }) {
+			auto zipPath = resDir / name;
+			auto result = geode::utils::file::Unzip::intoDir(zipPath, unzipPath);
+			if (result.isErr()) {
+				geode::log::error("[MoreGames] Could not unzip {}: {}", name, result.unwrapErr());
+			} else {
+				geode::log::info("[MoreGames] Unzipped {}", name);
+			}
 		}
 
 		CCFileUtils::get()->addTexturePack(CCTexturePack{
@@ -60,7 +88,7 @@ class $modify(LoadingLayer)
 		  .m_paths = { unzipDir }
 			});
 
-		// Make sure the songs inside the zip (The7Seas.mp3, Payload.mp3, ...) can be found too
+		// So the songs (FMOD) can find the mp3s in the unpacked pack too
 		CCFileUtils::get()->addSearchPath(unzipDir.c_str());
 
 		auto* textureCache = CCTextureCache::sharedTextureCache();
@@ -69,13 +97,6 @@ class $modify(LoadingLayer)
 		textureCache->addImage("WorldSheet.png", false);
 		spriteFrameCache->addSpriteFramesWithFile("WorldSheet.plist");
 
-		// Diagnostics: where do the songs resolve to, and which file does the game want?
-		geode::log::info("[MoreGames] unzip dir: {}", unzipDir);
-		for (auto track : { 23, 27, 37 }) {
-			auto file = LevelTools::getAudioFileName(track);
-			auto full = CCFileUtils::get()->fullPathForFilename(file.c_str(), false);
-			geode::log::info("[MoreGames] audio track {} -> '{}' -> '{}'", track, file, full);
-		}
 		}
 
 	
@@ -84,6 +105,12 @@ class $modify(LoadingLayer)
 
 class $modify(LevelTools)
 {
+	static std::string getAudioFileName(int id)
+	{
+		if (auto file = spinOffSong(id)) return file;
+		return LevelTools::getAudioFileName(id);
+	}
+
 	static GJGameLevel* getLevel(int levelID, bool getString)
 	{
 		
@@ -238,130 +265,37 @@ static CCNode* findNodeByIDPart(CCNode* root, std::vector<std::string> const& pa
 	return nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// Levels copied from the RobsVault account.
-// Maps this mod's level ID -> the level ID of the copy on the GD servers.
-// ---------------------------------------------------------------------------
-static const std::vector<std::pair<int, int>> VAULT_LEVELS = {
-	// Meltdown: The Seven Seas, Viking Arena, Airborne Robots
-	{ 1001, 77240636 }, { 1002, 77240637 }, { 1003, 77240642 },
-	// World: Payload, Beast Mode, Machina, Years, Frontlines,
-	//        Space Pirates, Striker, Embers, Round 1, Monster Dance Off
-	{ 2001, 77241646 }, { 2002, 77241647 }, { 2003, 77241651 }, { 2004, 77241652 }, { 2005, 77241653 },
-	{ 2006, 77242474 }, { 2007, 77242475 }, { 2008, 77242477 }, { 2009, 77242480 }, { 2010, 77242482 },
-	// SubZero: Press Start, Nock Em, Power Trip
-	{ 4001, 77243256 }, { 4002, 77243257 }, { 4003, 77243258 },
+// Make our spin-off levels play the songs from the texture pack
+class $modify(MoreGamesGameLevel, GJGameLevel) {
+	std::string getAudioFileName() {
+		if (m_songID == 0) {
+			if (auto file = spinOffSong(m_audioTrack)) return file;
+		}
+		return GJGameLevel::getAudioFileName();
+	}
 };
 
-// Where a downloaded copy of one of our levels is cached
-static asp::fs::Path vaultCacheDir() {
-	return Mod::get()->getSaveDir() / "vault";
-}
-
-static std::string readVaultCache(int ourID) {
-	auto res = geode::utils::file::readString(vaultCacheDir() / fmt::format("{}.txt", ourID));
-	if (res.isOk()) return res.unwrap();
-	return "";
-}
-
 // If the game can't find a main level file (2001.txt etc.) through its search paths,
-// load it from this mod's resources folder, then from the cached RobsVault copies.
+// load it from this mod's files (the resources folder or the unpacked texture pack).
 class $modify(MoreGamesLocalLevelManager, LocalLevelManager) {
 	std::string getMainLevelString(int id) {
 		auto str = LocalLevelManager::getMainLevelString(id);
 		if (!str.empty() || id < 1000) return str;
 
 		auto dir = Mod::get()->getResourcesDir();
+		auto unzipped = dir / "SpinOffGames";
 		for (auto name : { fmt::format("{}.txt", id), fmt::format("levels/{}.txt", id) }) {
-			auto res = geode::utils::file::readString(dir / name);
-			if (res.isOk() && !res.unwrap().empty()) {
-				geode::log::info("[MoreGames] Loaded level {} from the mod resources ({})", id, name);
-				return res.unwrap();
+			for (auto const& base : { dir, unzipped }) {
+				auto res = geode::utils::file::readString(base / name);
+				if (res.isOk() && !res.unwrap().empty()) {
+					geode::log::info("[MoreGames] Loaded level {} from the mod files ({})", id, name);
+					return res.unwrap();
+				}
 			}
 		}
-
-		auto cached = readVaultCache(id);
-		if (!cached.empty()) return cached;
 
 		return str;
 	}
-};
-
-// Downloads the missing levels from the RobsVault account, one at a time,
-// and caches them in the mod's save folder (only needs internet the first time).
-class VaultFetcher : public LevelDownloadDelegate {
-public:
-	static VaultFetcher* get() {
-		static VaultFetcher instance;
-		return &instance;
-	}
-
-	void start() {
-		if (m_running || m_started) return;
-		m_started = true;
-
-		for (auto const& [ours, vault] : VAULT_LEVELS) {
-			// Only fetch levels the game can't already provide
-			if (!LocalLevelManager::sharedState()->getMainLevelString(ours).empty()) continue;
-			m_queue.push_back({ ours, vault });
-		}
-		if (m_queue.empty()) return;
-
-		geode::log::info("[MoreGames] Downloading {} missing levels from RobsVault", m_queue.size());
-		Notification::create("Downloading spin-off levels...", NotificationIcon::Loading)->show();
-		m_running = true;
-		m_downloaded = 0;
-		next();
-	}
-
-	void levelDownloadFinished(GJGameLevel* level) override {
-		if (!level || m_queue.empty()) return;
-		auto [ours, vault] = m_queue.front();
-
-		if (level->m_levelID == vault && !level->m_levelString.empty()) {
-			geode::utils::file::createDirectoryAll(vaultCacheDir());
-			auto res = geode::utils::file::writeString(
-				vaultCacheDir() / fmt::format("{}.txt", ours), std::string(level->m_levelString)
-			);
-			if (res.isOk()) {
-				m_downloaded++;
-				geode::log::info("[MoreGames] Saved level {} (RobsVault {})", ours, vault);
-			} else {
-				geode::log::warn("[MoreGames] Could not save level {}", ours);
-			}
-		} else {
-			geode::log::warn("[MoreGames] Level {} came back empty or mismatched", vault);
-		}
-
-		m_queue.erase(m_queue.begin());
-		next();
-	}
-
-	void levelDownloadFailed(int response) override {
-		geode::log::warn("[MoreGames] Download failed (code {})", response);
-		if (!m_queue.empty()) m_queue.erase(m_queue.begin());
-		next();
-	}
-
-private:
-	void next() {
-		auto glm = GameLevelManager::sharedState();
-		if (m_queue.empty()) {
-			m_running = false;
-			if (glm->m_levelDownloadDelegate == this) glm->m_levelDownloadDelegate = nullptr;
-			if (m_downloaded > 0) {
-				Notification::create("Spin-off levels downloaded!", NotificationIcon::Success)->show();
-			}
-			return;
-		}
-		glm->m_levelDownloadDelegate = this;
-		glm->downloadLevel(m_queue.front().second, false, 0);
-	}
-
-	std::vector<std::pair<int, int>> m_queue;
-	bool m_running = false;
-	bool m_started = false;
-	int m_downloaded = 0;
 };
 
 class $modify(MoreGamesMenuLayer, MenuLayer) {
@@ -372,8 +306,6 @@ class $modify(MoreGamesMenuLayer, MenuLayer) {
 
 	bool init() {
 		if (!MenuLayer::init()) return false;
-
-		VaultFetcher::get()->start();
 
 		// The News button: use the game's own pointer first, then fall back to node IDs
 		CCNode* newsBtn = nullptr;
@@ -824,6 +756,3 @@ class $modify(PlayLayer) {
 	}
 
 };
-
-
-
